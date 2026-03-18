@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heap Sort - Algorithm Information</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    * {
+      font-family: 'Space Mono', monospace;
+    }
+    .bauhaus-frame {
+      border: 16px solid #111111;
+    }
+    .hard-shadow {
+      box-shadow: 8px 8px 0px #111111;
+    }
+    .hard-shadow:active {
+      box-shadow: none;
+      transform: translate(8px, 8px);
+    }
+    .section-frame {
+      border: 8px solid #111111;
+    }
+    .mechanical-transition {
+      transition: all 0.15s linear;
+    }
+    .code-block {
+      background-color: #f0f0f0;
+      border: 4px solid #111111;
+      font-family: 'Courier New', monospace;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body class="h-full m-0 p-0 overflow-auto" style="background-color: #F4F1EA;">
+  <div class="bauhaus-frame min-h-screen flex flex-col" style="background-color: #F4F1EA;">
+    <!-- HEADER -->
+    <header class="border-b-8 border-black p-6 flex items-center justify-between" style="background-color: #F4F1EA;">
+      <div>
+        <h1 class="text-5xl font-bold italic" style="color: #111111;">HEAP SORT</h1>
+        <p class="text-sm uppercase tracking-widest mt-1" style="color: #666;">Algorithm Information & Analysis</p>
+      </div>
+      <a href="index.html" class="hard-shadow mechanical-transition uppercase text-xs font-bold px-3 py-2 border-3 border-black" style="background-color: #003049; color: white; text-decoration: none; white-space: nowrap;">
+        ← BACK
+      </a>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 p-8">
+      <div class="max-w-5xl mx-auto space-y-8">
+
+        <!-- SECTION 1: ALGORITHM DESCRIPTION -->
+        <div class="section-frame p-6" style="background-color: white;">
+          <h2 class="text-3xl font-bold italic mb-4" style="color: #111111;">🔹 Algorithm Description</h2>
+          <div class="space-y-3 text-sm" style="color: #444;">
+            <p><strong>Heap Sort</strong></p>
+            <ul class="space-y-2 ml-4">
+              <li>✓ Uses Binary Max Heap data structure</li>
+              <li>✓ Root contains largest element</li>
+              <li>✓ Repeatedly swap root with last element</li>
+              <li>✓ Heapify to maintain heap property</li>
+              <li>✓ Produces sorted array in ascending order</li>
+            </ul>
+            <p class="mt-4 pt-4 border-t-2 border-gray-300">
+              <strong>How it works:</strong> Build a max heap from the array, then repeatedly extract the maximum element (root) and place it at the end. After each extraction, heapify the remaining elements to maintain the max heap property.
+            </p>
+          </div>
+        </div>
+
+        <!-- SECTION 2: PSEUDOCODE -->
+        <div class="section-frame p-6" style="background-color: white;">
+          <h2 class="text-3xl font-bold italic mb-4" style="color: #111111;">🔹 Pseudocode</h2>
+          <div class="space-y-4">
+            <div class="code-block p-4">
+              <pre style="color: #111111; font-size: 0.85rem; line-height: 1.6;"><strong>BUILD_MAX_HEAP(A)</strong>
+  n = length(A)
+  for i = ⌊n/2⌋ - 1 downto 0
+    heapify(A, i, n)
+
+<strong>HEAP_SORT(A)</strong>
+  n = length(A)
+  BUILD_MAX_HEAP(A)
+  
+  for i = n - 1 downto 1
+    swap(A[0], A[i])     // Move max to end
+    heapify(A, 0, i)     // Heapify reduced heap
+
+<strong>HEAPIFY(A, i, n)</strong>
+  largest = i
+  left = 2 * i + 1
+  right = 2 * i + 2
+  
+  if left < n and A[left] > A[largest]
+    largest = left
+  
+  if right < n and A[right] > A[largest]
+    largest = right
+  
+  if largest ≠ i
+    swap(A[i], A[largest])
+    HEAPIFY(A, largest, n)</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: COMPLEXITY INFORMATION -->
+        <div class="section-frame p-6" style="background-color: white;">
+          <h2 class="text-3xl font-bold italic mb-4" style="color: #111111;">🔹 Complexity Analysis</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Time Complexity -->
+            <div class="border-4 border-black p-4" style="background-color: #f9f9f9;">
+              <h3 class="text-lg font-bold mb-3" style="color: #111111;">Time Complexity</h3>
+              <div class="space-y-2 text-sm">
+                <div>
+                  <p class="font-bold" style="color: #003049;">Best Case</p>
+                  <p style="color: #666;">O(n log n)</p>
+                </div>
+                <div>
+                  <p class="font-bold" style="color: #003049;">Average Case</p>
+                  <p style="color: #666;">O(n log n)</p>
+                </div>
+                <div>
+                  <p class="font-bold" style="color: #E63946;">Worst Case</p>
+                  <p style="color: #666;">O(n log n)</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Space Complexity -->
+            <div class="border-4 border-black p-4" style="background-color: #f9f9f9;">
+              <h3 class="text-lg font-bold mb-3" style="color: #111111;">Space Complexity</h3>
+              <div class="space-y-2 text-sm">
+                <div>
+                  <p class="font-bold" style="color: #003049;">Auxiliary Space</p>
+                  <p style="color: #666;">O(1) - In-place sorting</p>
+                </div>
+                <div class="pt-2 border-t-2 border-gray-300">
+                  <p class="font-bold" style="color: #111111;">Properties</p>
+                  <ul class="text-xs mt-2 space-y-1" style="color: #666;">
+                    <li>✓ In-place: Yes</li>
+                    <li>✗ Stable: No</li>
+                    <li>✓ Comparison-based: Yes</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: ALGORITHM STEPS -->
+        <div class="section-frame p-6" style="background-color: white;">
+          <h2 class="text-3xl font-bold italic mb-4" style="color: #111111;">🔹 Step-by-Step Process</h2>
+          
+          <div class="space-y-3">
+            <div class="border-l-4 border-black pl-4 py-2" style="border-left-color: #E63946;">
+              <p class="font-bold" style="color: #111111;">Step 1: Build Max Heap</p>
+              <p class="text-sm" style="color: #666;">Rearrange array into max heap structure - O(n) operation</p>
+            </div>
+
+            <div class="border-l-4 border-black pl-4 py-2" style="border-left-color: #E63946;">
+              <p class="font-bold" style="color: #111111;">Step 2: Extract Maximum</p>
+              <p class="text-sm" style="color: #666;">Move root (largest element) to the end of array</p>
+            </div>
+
+            <div class="border-l-4 border-black pl-4 py-2" style="border-left-color: #E63946;">
+              <p class="font-bold" style="color: #111111;">Step 3: Reduce Heap Size</p>
+              <p class="text-sm" style="color: #666;">Decrease heap size by 1, excluding sorted portion</p>
+            </div>
+
+            <div class="border-l-4 border-black pl-4 py-2" style="border-left-color: #E63946;">
+              <p class="font-bold" style="color: #111111;">Step 4: Heapify Root</p>
+              <p class="text-sm" style="color: #666;">Apply heapify to root to maintain max heap property</p>
+            </div>
+
+            <div class="border-l-4 border-black pl-4 py-2" style="border-left-color: #E63946;">
+              <p class="font-bold" style="color: #111111;">Step 5: Repeat</p>
+              <p class="text-sm" style="color: #666;">Repeat steps 2-4 until heap size becomes 1</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: KEY CONCEPTS -->
+        <div class="section-frame p-6" style="background-color: white;">
+          <h2 class="text-3xl font-bold italic mb-4" style="color: #111111;">🔹 Key Concepts</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="border-2 border-black p-3">
+              <p class="font-bold mb-2" style="color: #111111;">Heapify</p>
+              <p class="text-sm" style="color: #666;">Process to maintain max heap property by comparing node with children and swapping if necessary.</p>
+            </div>
+
+            <div class="border-2 border-black p-3">
+              <p class="font-bold mb-2" style="color: #111111;">Max Heap</p>
+              <p class="text-sm" style="color: #666;">Binary tree where parent node is greater than or equal to its children.</p>
+            </div>
+
+            <div class="border-2 border-black p-3">
+              <p class="font-bold mb-2" style="color: #111111;">Build Heap</p>
+              <p class="text-sm" style="color: #666;">Converting array into heap structure using heapify on non-leaf nodes (O(n) time).</p>
+            </div>
+
+            <div class="border-2 border-black p-3">
+              <p class="font-bold mb-2" style="color: #111111;">Extract Max</p>
+              <p class="text-sm" style="color: #666;">Removing root element and restoring heap property (repeated n times).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- NAVIGATION -->
+        <div class="flex gap-4 justify-center pt-4">
+          <a href="index.html" class="hard-shadow mechanical-transition uppercase text-sm font-bold px-6 py-3 border-4 border-black" style="background-color: #003049; color: white; text-decoration: none;">
+            ← BACK TO HOME
+          </a>
+          <a href="MaxHeap.html" class="hard-shadow mechanical-transition uppercase text-sm font-bold px-6 py-3 border-4 border-black" style="background-color: #E63946; color: white; text-decoration: none;">
+            GO TO VISUALIZER →
+          </a>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>

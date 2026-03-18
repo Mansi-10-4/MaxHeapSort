@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heap Sort Laboratory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    * {
+      font-family: 'Space Mono', monospace;
+    }
+    .bauhaus-frame {
+      border: 16px solid #111111;
+    }
+    .hard-shadow {
+      box-shadow: 8px 8px 0px #111111;
+    }
+    .hard-shadow-pressed {
+      box-shadow: none;
+      transform: translate(8px, 8px);
+    }
+    .node-lifted {
+      transform: translateY(-4px);
+      box-shadow: 4px 4px 0px #111111;
+    }
+    .connection-active {
+      stroke: #111111;
+      stroke-width: 6px;
+    }
+    .connection-inactive {
+      stroke: #999999;
+      stroke-width: 2px;
+      stroke-dasharray: 8 4;
+    }
+    .mechanical-transition {
+      transition: all 0.15s linear;
+    }
+    @keyframes pulse-border {
+      0%, 100% { border-color: #111111; }
+      50% { border-color: currentColor; }
+    }
+    .pulse-active {
+      animation: pulse-border 0.6s linear infinite;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full m-0 p-0 overflow-auto" style="background-color: #F4F1EA;">
+  <div id="app" class="h-full"></div>
+  <script>
+    const COLORS = {
+      RED: '#E63946',
+      BLUE: '#003049',
+      YELLOW: '#FFDC00',
+      VELLUM: '#F4F1EA',
+      INK: '#111111'
+    };
+
+    const STATES = {
+      IDLE: 'IDLE',
+      SELECT: 'SELECT',
+      COMPARE: 'COMPARE',
+      SWAP: 'SWAP',
+      LOCKED: 'LOCKED'
+    };
+
+    const defaultConfig = {
+      main_title: 'HEAP SORT.',
+      subtitle: 'LABORATORY PROTOCOL',
+      background_color: COLORS.VELLUM,
+      text_color: COLORS.INK,
+      primary_action_color: COLORS.RED,
+      secondary_action_color: COLORS.BLUE,
+      accent_color: COLORS.YELLOW
+    };
+
+    let config = { ...defaultConfig };
+    let appState = {
+      array: [64, 34, 25, 12, 22, 11, 90],
+      originalArray: [],
+      nodeStates: {},
+      currentStep: null,
+      steps: [],
+      stepIndex: -1,
+      isRunning: false,
+      isPaused: false,
+      heapSize: 0,
+      inputValue: '64, 34, 25, 12, 22, 11, 90',
+      speed: 500,
+      autoStepTimeout: null
+    };
+
+    function generateHeapSortSteps(arr) {
+      const steps = [];
+      const array = [...arr];
+      const n = array.length;
+
+      function heapify(arr, n, i, steps) {
+        let largest = i;
+        const left = 2 * i + 1;
+        const right = 2 * i + 2;
+
+        steps.push({
+          type: STATES.SELECT,
+          indices: [i],
+          message: `SELECTING NODE [${i}] WITH VALUE ${arr[i]}`,
+          array: [...arr],
+          heapSize: n
+        });
+
+        if (left < n) {
+          steps.push({
+            type: STATES.COMPARE,
+            indices: [largest, left],
+            message: `COMPARING [${largest}]=${arr[largest]} WITH LEFT CHILD [${left}]=${arr[left]}`,
+            array: [...arr],
+            heapSize: n
+          });
+          if (arr[left] > arr[largest]) {
+            largest = left;
+          }
+        }
+
+        if (right < n) {
+          steps.push({
+            type: STATES.COMPARE,
+            indices: [largest, right],
+            message: `COMPARING [${largest}]=${arr[largest]} WITH RIGHT CHILD [${right}]=${arr[right]}`,
+            array: [...arr],
+            heapSize: n
+          });
+          if (arr[right] > arr[largest]) {
+            largest = right;
+          }
+        }
+
+        if (largest !== i) {
+          steps.push({
+            type: STATES.SWAP,
+            indices: [i, largest],
+            message: `SWAPPING [${i}]=${arr[i]} WITH [${largest}]=${arr[largest]}`,
+            array: [...arr],
+            heapSize: n
+          });
+          [arr[i], arr[largest]] = [arr[largest], arr[i]];
+          steps.push({
+            type: STATES.SELECT,
+            indices: [i, largest],
+            message: `SWAP COMPLETE. RECURSING INTO SUBTREE`,
+            array: [...arr],
+            heapSize: n
+          });
+          heapify(arr, n, largest, steps);
+        }
+      }
+
+      // Build max heap
+      for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+        heapify(array, n, i, steps);
+      }
+
+      // Extract elements
+      for (let i = n - 1; i > 0; i--) {
+        steps.push({
+          type: STATES.SWAP,
+          indices: [0, i],
+          message: `EXTRACTING MAX [0]=${array[0]} TO POSITION [${i}]`,
+          array: [...array],
+          heapSize: i + 1
+        });
+        [array[0], array[i]] = [array[i], array[0]];
+        steps.push({
+          type: STATES.LOCKED,
+          indices: [i],
+          message: `NODE [${i}]=${array[i]} IS NOW SORTED AND LOCKED`,
+          array: [...array],
+          heapSize: i
+        });
+        heapify(array, i, 0, steps);
+      }
+
+      steps.push({
+        type: STATES.LOCKED,
+        indices: [0],
+        message: `SORTING COMPLETE. ALL NODES LOCKED.`,
+        array: [...array],
+        heapSize: 0
+      });
+
+      return steps;
+    }
+
+    function getNodePosition(index, total) {
+      const level = Math.floor(Math.log2(index + 1));
+      const levelStart = Math.pow(2, level) - 1;
+      const posInLevel = index - levelStart;
+      const nodesInLevel = Math.pow(2, level);
+      const maxLevels = Math.ceil(Math.log2(total + 1));
+      
+      const canvasWidth = 600;
+      const canvasHeight = 400;
+      const levelHeight = canvasHeight / (maxLevels + 1);
+      
+      const levelWidth = canvasWidth / (nodesInLevel + 1);
+      const x = levelWidth * (posInLevel + 1);
+      const y = levelHeight * (level + 1);
+      
+      return { x, y };
+    }
+
+    function getNodeColor(index, step, lockedNodes) {
+      if (lockedNodes.has(index)) return COLORS.INK;
+      if (!step) return COLORS.BLUE;
+      
+      if (step.indices.includes(index)) {
+        switch (step.type) {
+          case STATES.SELECT: return COLORS.BLUE;
+          case STATES.COMPARE: return COLORS.YELLOW;
+          case STATES.SWAP: return COLORS.RED;
+          case STATES.LOCKED: return COLORS.INK;
+          default: return COLORS.BLUE;
+        }
+      }
+      return COLORS.BLUE;
+    }
+
+    function getNodeShape(index, step, lockedNodes) {
+      if (lockedNodes.has(index)) return 'square';
+      if (!step || !step.indices.includes(index)) return 'square';
+      
+      switch (step.type) {
+        case STATES.COMPARE: return 'triangle';
+        case STATES.SWAP: return 'circle';
+        default: return 'square';
+      }
+    }
+
+    function renderNode(value, x, y, shape, color, isActive, index) {
+      const size = 48;
+      const halfSize = size / 2;
+      
+      let shapeElement = '';
+      const activeClass = isActive ? 'node-lifted' : '';
+      const fillColor = shape === 'square' && color === COLORS.INK ? COLORS.INK : 'none';
+      const textColor = shape === 'square' && color === COLORS.INK ? COLORS.VELLUM : COLORS.INK;
+      
+      if (shape === 'circle') {
+        shapeElement = `
+          <circle cx="${x}" cy="${y}" r="${halfSize}" 
+            fill="${fillColor}" stroke="${color}" stroke-width="4"
+            class="mechanical-transition ${activeClass}"/>
+        `;
+      } else if (shape === 'triangle') {
+        const points = `${x},${y - halfSize} ${x - halfSize},${y + halfSize} ${x + halfSize},${y + halfSize}`;
+        shapeElement = `
+          <polygon points="${points}" 
+            fill="${fillColor}" stroke="${color}" stroke-width="4"
+            class="mechanical-transition ${activeClass}"/>
+        `;
+      } else {
+        shapeElement = `
+          <rect x="${x - halfSize}" y="${y - halfSize}" width="${size}" height="${size}" 
+            fill="${fillColor}" stroke="${color}" stroke-width="4"
+            class="mechanical-transition ${activeClass}"/>
+        `;
+      }
+      
+      return `
+        ${shapeElement}
+        <text x="${x}" y="${y + 6}" text-anchor="middle" 
+          fill="${textColor}" font-size="18" font-weight="bold" font-style="italic"
+          class="mechanical-transition">${value}</text>
+        <text x="${x}" y="${y + halfSize + 16}" text-anchor="middle" 
+          fill="${COLORS.INK}" font-size="10" class="uppercase">[${index}]</text>
+      `;
+    }
+
+    function renderConnections(array, heapSize, lockedNodes) {
+      let connections = '';
+      for (let i = 0; i < array.length; i++) {
+        const leftChild = 2 * i + 1;
+        const rightChild = 2 * i + 2;
+        const parentPos = getNodePosition(i, array.length);
+        
+        if (leftChild < array.length) {
+          const childPos = getNodePosition(leftChild, array.length);
+          const isActive = i < heapSize && leftChild < heapSize && !lockedNodes.has(i) && !lockedNodes.has(leftChild);
+          connections += `
+            <line x1="${parentPos.x}" y1="${parentPos.y + 24}" 
+                  x2="${childPos.x}" y2="${childPos.y - 24}"
+                  class="${isActive ? 'connection-active' : 'connection-inactive'} mechanical-transition"/>
+          `;
+        }
+        
+        if (rightChild < array.length) {
+          const childPos = getNodePosition(rightChild, array.length);
+          const isActive = i < heapSize && rightChild < heapSize && !lockedNodes.has(i) && !lockedNodes.has(rightChild);
+          connections += `
+            <line x1="${parentPos.x}" y1="${parentPos.y + 24}" 
+                  x2="${childPos.x}" y2="${childPos.y - 24}"
+                  class="${isActive ? 'connection-active' : 'connection-inactive'} mechanical-transition"/>
+          `;
+        }
+      }
+      return connections;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const step = appState.stepIndex >= 0 ? appState.steps[appState.stepIndex] : null;
+      const currentArray = step ? step.array : appState.array;
+      const heapSize = step ? step.heapSize : currentArray.length;
+      
+      const lockedNodes = new Set();
+      for (let i = 0; i <= appState.stepIndex; i++) {
+        if (appState.steps[i] && appState.steps[i].type === STATES.LOCKED) {
+          appState.steps[i].indices.forEach(idx => lockedNodes.add(idx));
+        }
+      }
+      
+      const progress = appState.steps.length > 0 
+        ? Math.round(((appState.stepIndex + 1) / appState.steps.length) * 100) 
+        : 0;
+      
+      const narrativeText = step ? step.message : 'AWAITING INITIALIZATION...';
+      const narrativeColor = step ? (
+        step.type === STATES.SELECT ? COLORS.BLUE :
+        step.type === STATES.COMPARE ? COLORS.YELLOW :
+        step.type === STATES.SWAP ? COLORS.RED : COLORS.INK
+      ) : COLORS.INK;
+
+      let treeNodes = '';
+      for (let i = 0; i < currentArray.length; i++) {
+        const pos = getNodePosition(i, currentArray.length);
+        const color = getNodeColor(i, step, lockedNodes);
+        const shape = getNodeShape(i, step, lockedNodes);
+        const isActive = step && step.indices.includes(i);
+        treeNodes += renderNode(currentArray[i], pos.x, pos.y, shape, color, isActive, i);
+      }
+
+      const connections = renderConnections(currentArray, heapSize, lockedNodes);
+
+      app.innerHTML = `
+        <div class="bauhaus-frame h-full flex flex-col" style="background-color: ${config.background_color};">
+          <!-- HEADER -->
+          <header class="flex items-center border-b-8 border-black p-4" style="min-height: 100px;">
+            <a href="index.html" 
+              class="hard-shadow mechanical-transition uppercase text-xs font-bold px-3 py-2 border-3 border-black mr-4"
+              style="background-color: ${config.secondary_action_color}; color: white; text-decoration: none; white-space: nowrap;">
+              ← BACK
+            </a>
+            <div class="flex-1">
+              <h1 class="text-5xl font-bold italic" style="color: ${config.text_color};">${config.main_title}</h1>
+              <p class="text-sm uppercase tracking-widest mt-1" style="color: ${config.text_color};">${config.subtitle}</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="flex flex-col">
+                <label class="text-xs uppercase mb-1" style="color: ${config.text_color};">DATA INPUT</label>
+                <input type="text" id="dataInput" value="${appState.inputValue}"
+                  class="border-4 border-black p-2 text-sm uppercase bg-transparent w-64"
+                  style="color: ${config.text_color};"
+                  placeholder="64, 34, 25, 12..."/>
+              </div>
+              <button id="randomBtn" 
+                class="hard-shadow mechanical-transition uppercase text-sm font-bold px-4 py-3 border-4 border-black"
+                style="background-color: ${config.accent_color}; color: ${config.text_color};">
+                RANDOM
+              </button>
+            </div>
+          </header>
+          
+          <!-- MAIN CONTENT -->
+          <div class="flex flex-1 overflow-hidden">
+            <!-- HIERARCHY MAP -->
+            <main class="flex-1 relative p-4 overflow-auto">
+              <svg width="100%" height="100%" viewBox="0 0 600 450" preserveAspectRatio="xMidYMid meet">
+                <!-- Grid Lines -->
+                <defs>
+                  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ddd" stroke-width="0.5"/>
+                  </pattern>
+                </defs>
+                <rect width="100%" height="100%" fill="url(#grid)"/>
+                
+                <!-- Connections -->
+                ${connections}
+                
+                <!-- Nodes -->
+                ${treeNodes}
+              </svg>
+              
+              <!-- PROGRESS LEDGER -->
+              <div class="absolute bottom-4 left-4 border-4 border-black p-3" style="background-color: ${config.background_color};">
+                <p class="text-xs uppercase" style="color: ${config.text_color};">SYSTEM LOAD</p>
+                <p class="text-4xl font-bold italic" style="color: ${config.text_color};">${progress}%</p>
+              </div>
+              
+              <!-- LEGEND -->
+              <div class="absolute top-4 left-4 border-4 border-black p-3" style="background-color: ${config.background_color};">
+                <p class="text-xs uppercase mb-2" style="color: ${config.text_color};">SHAPE LOGIC</p>
+                <div class="flex gap-4 text-xs">
+                  <div class="flex items-center gap-1">
+                    <svg width="16" height="16"><rect x="2" y="2" width="12" height="12" fill="none" stroke="${COLORS.BLUE}" stroke-width="2"/></svg>
+                    <span style="color: ${config.text_color};">SELECT</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <svg width="16" height="16"><polygon points="8,2 2,14 14,14" fill="none" stroke="${COLORS.YELLOW}" stroke-width="2"/></svg>
+                    <span style="color: ${config.text_color};">COMPARE</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="none" stroke="${COLORS.RED}" stroke-width="2"/></svg>
+                    <span style="color: ${config.text_color};">SWAP</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <svg width="16" height="16"><rect x="2" y="2" width="12" height="12" fill="${COLORS.INK}" stroke="${COLORS.INK}" stroke-width="2"/></svg>
+                    <span style="color: ${config.text_color};">LOCKED</span>
+                  </div>
+                </div>
+              </div>
+            </main>
+            
+            <!-- COMMAND DECK -->
+            <aside class="w-92 border-l-8 border-black flex flex-col">
+              <!-- LOGIC NARRATIVE -->
+              <div class="p-4 border-b-4 border-black" style="background-color: ${COLORS.INK};">
+                <p class="text-xs uppercase mb-2" style="color: ${config.background_color};">LOGIC NARRATIVE</p>
+                <p class="text-sm italic leading-relaxed" style="color: ${narrativeColor};">${narrativeText}</p>
+              </div>
+              
+              <!-- EXECUTION DECK -->
+              <div class="p-4 border-b-4 border-black">
+                <p class="text-xs uppercase mb-3" style="color: ${config.text_color};">EXECUTION DECK</p>
+                <div class="flex gap-3 mb-4">
+                  <button id="playBtn" 
+                    class="hard-shadow mechanical-transition flex-1 uppercase text-sm font-bold px-4 py-3 border-4 border-black"
+                    style="background-color: ${config.primary_action_color}; color: white;">
+                    PLAY
+                  </button>
+                  <button id="pauseBtn" 
+                    class="hard-shadow mechanical-transition flex-1 uppercase text-sm font-bold px-4 py-3 border-4 border-black"
+                    style="background-color: ${appState.isPaused ? config.primary_action_color : config.secondary_action_color}; color: white;">
+                    PAUSE
+                  </button>
+                  <button id="nextBtn" 
+                    class="hard-shadow mechanical-transition flex-1 uppercase text-sm font-bold px-4 py-3 border-4 border-black"
+                    style="background-color: ${config.secondary_action_color}; color: white;">
+                    NEXT
+                  </button>
+                  <button id="resetBtn" 
+                    class="hard-shadow mechanical-transition flex-1 uppercase text-sm font-bold px-4 py-3 border-4 border-black"
+                    style="background-color: ${config.background_color}; color: ${config.text_color};">
+                    RESET
+                  </button>
+                </div>
+                
+                <!-- SPEED CONTROL -->
+                <div class="border-4 border-black p-3" style="background-color: ${config.background_color};">
+                  <p class="text-xs uppercase mb-2" style="color: ${config.text_color};">SPEED (ms/step)</p>
+                  <div class="flex gap-2 items-center">
+                    <input type="range" id="speedSlider" min="100" max="2000" step="100" value="${appState.speed}"
+                      class="flex-1 h-2 border-2 border-black appearance-none"
+                      style="background: linear-gradient(to right, ${config.primary_action_color}, ${config.accent_color});">
+                    <span id="speedValue" class="text-lg font-bold italic" style="color: ${config.text_color}; min-width: 60px; text-align: right;">${appState.speed}ms</span>
+                  </div>
+                  <div class="flex gap-2 mt-3 text-xs">
+                    <button id="speed1Btn" class="flex-1 border-3 border-black p-1 uppercase font-bold" style="background-color: ${config.secondary_action_color}; color: white;">0.5x</button>
+                    <button id="speed2Btn" class="flex-1 border-3 border-black p-1 uppercase font-bold" style="background-color: ${config.secondary_action_color}; color: white;">1x</button>
+                    <button id="speed3Btn" class="flex-1 border-3 border-black p-1 uppercase font-bold" style="background-color: ${config.secondary_action_color}; color: white;">2x</button>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- MEMORY BUFFER -->
+              <div class="p-4 flex-1 overflow-auto border-4 border-black" style="background-color: ${config.background_color};">
+                <p class="text-xs uppercase mb-3" style="color: ${config.text_color};">MEMORY BUFFER</p>
+                <div class="grid grid-cols-4 gap-2">
+                  ${currentArray.map((val, idx) => {
+                    const isActive = step && step.indices.includes(idx);
+                    const isLocked = lockedNodes.has(idx);
+                    const bgColor = isLocked ? COLORS.INK : (isActive ? narrativeColor : 'transparent');
+                    const txtColor = isLocked || isActive ? (bgColor === COLORS.YELLOW ? COLORS.INK : 'white') : config.text_color;
+                    return `
+                      <div class="border-3 border-black p-1 text-center mechanical-transition ${isActive ? 'node-lifted' : ''}"
+                        style="background-color: ${bgColor};">
+                        <p class="text-xs uppercase" style="color: ${txtColor};">[${idx}]</p>
+                        <p class="text-lg font-bold italic" style="color: ${txtColor};">${val}</p>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              
+              <!-- STEP COUNTER -->
+              <div class="p-4 border-t-4 border-black">
+                <p class="text-xs uppercase" style="color: ${config.text_color};">STEP INDEX</p>
+                <p class="text-2xl font-bold italic" style="color: ${config.text_color};">
+                  ${appState.stepIndex + 1} / ${appState.steps.length}
+                </p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      `;
+
+      attachEventListeners();
+    }
+
+    function attachEventListeners() {
+      const playBtn = document.getElementById('playBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const randomBtn = document.getElementById('randomBtn');
+      const dataInput = document.getElementById('dataInput');
+      const speedSlider = document.getElementById('speedSlider');
+      const speedValue = document.getElementById('speedValue');
+      const speed1Btn = document.getElementById('speed1Btn');
+      const speed2Btn = document.getElementById('speed2Btn');
+      const speed3Btn = document.getElementById('speed3Btn');
+
+      // Button press effects
+      [playBtn, pauseBtn, nextBtn, resetBtn, randomBtn, speed1Btn, speed2Btn, speed3Btn].forEach(btn => {
+        if (btn) {
+          btn.addEventListener('mousedown', () => btn.classList.add('hard-shadow-pressed'));
+          btn.addEventListener('mouseup', () => btn.classList.remove('hard-shadow-pressed'));
+          btn.addEventListener('mouseleave', () => btn.classList.remove('hard-shadow-pressed'));
+        }
+      });
+
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          if (appState.steps.length === 0) {
+            initializeSort();
+          }
+          appState.isPaused = false;
+          if (!appState.isRunning && appState.stepIndex < appState.steps.length - 1) {
+            appState.isRunning = true;
+            autoStep();
+          }
+          render();
+        });
+      }
+
+      if (pauseBtn) {
+        pauseBtn.addEventListener('click', () => {
+          appState.isPaused = true;
+          appState.isRunning = false;
+          if (appState.autoStepTimeout) {
+            clearTimeout(appState.autoStepTimeout);
+            appState.autoStepTimeout = null;
+          }
+          render();
+        });
+      }
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          if (appState.steps.length === 0) {
+            initializeSort();
+          }
+          appState.isRunning = false;
+          appState.isPaused = false;
+          if (appState.autoStepTimeout) {
+            clearTimeout(appState.autoStepTimeout);
+            appState.autoStepTimeout = null;
+          }
+          if (appState.stepIndex < appState.steps.length - 1) {
+            appState.stepIndex++;
+            render();
+          }
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          appState.isRunning = false;
+          appState.isPaused = false;
+          appState.stepIndex = -1;
+          appState.steps = [];
+          appState.array = [...appState.originalArray];
+          if (appState.autoStepTimeout) {
+            clearTimeout(appState.autoStepTimeout);
+            appState.autoStepTimeout = null;
+          }
+          render();
+        });
+      }
+
+      if (randomBtn) {
+        randomBtn.addEventListener('click', () => {
+          const count = Math.floor(Math.random() * 5) + 5;
+          const newArray = Array.from({ length: count }, () => Math.floor(Math.random() * 99) + 1);
+          appState.inputValue = newArray.join(', ');
+          appState.array = newArray;
+          appState.originalArray = [...newArray];
+          appState.steps = [];
+          appState.stepIndex = -1;
+          appState.isRunning = false;
+          appState.isPaused = false;
+          if (appState.autoStepTimeout) {
+            clearTimeout(appState.autoStepTimeout);
+            appState.autoStepTimeout = null;
+          }
+          render();
+        });
+      }
+
+      if (speedSlider) {
+        speedSlider.addEventListener('input', (e) => {
+          appState.speed = parseInt(e.target.value);
+          if (speedValue) {
+            speedValue.textContent = `${appState.speed}ms`;
+          }
+        });
+      }
+
+      if (speed1Btn) {
+        speed1Btn.addEventListener('click', () => {
+          appState.speed = 1000;
+          if (speedSlider) speedSlider.value = 1000;
+          if (speedValue) speedValue.textContent = '1000ms';
+        });
+      }
+
+      if (speed2Btn) {
+        speed2Btn.addEventListener('click', () => {
+          appState.speed = 500;
+          if (speedSlider) speedSlider.value = 500;
+          if (speedValue) speedValue.textContent = '500ms';
+        });
+      }
+
+      if (speed3Btn) {
+        speed3Btn.addEventListener('click', () => {
+          appState.speed = 250;
+          if (speedSlider) speedSlider.value = 250;
+          if (speedValue) speedValue.textContent = '250ms';
+        });
+      }
+
+      if (dataInput) {
+        dataInput.addEventListener('change', (e) => {
+          const value = e.target.value;
+          appState.inputValue = value;
+          const parsed = value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+          if (parsed.length > 0) {
+            appState.array = parsed;
+            appState.originalArray = [...parsed];
+            appState.steps = [];
+            appState.stepIndex = -1;
+            appState.isRunning = false;
+            appState.isPaused = false;
+            if (appState.autoStepTimeout) {
+              clearTimeout(appState.autoStepTimeout);
+              appState.autoStepTimeout = null;
+            }
+            render();
+          }
+        });
+      }
+    }
+
+    function initializeSort() {
+      appState.originalArray = [...appState.array];
+      appState.steps = generateHeapSortSteps([...appState.array]);
+      appState.stepIndex = -1;
+    }
+
+    function autoStep() {
+      if (!appState.isRunning) return;
+      if (appState.stepIndex < appState.steps.length - 1) {
+        appState.stepIndex++;
+        render();
+        appState.autoStepTimeout = setTimeout(autoStep, appState.speed);
+      } else {
+        appState.isRunning = false;
+        appState.isPaused = false;
+        render();
+      }
+    }
+
+    async function onConfigChange(newConfig) {
+      config = { ...config, ...newConfig };
+      render();
+    }
+
+    function mapToCapabilities(cfg) {
+      return {
+        recolorables: [
+          {
+            get: () => cfg.background_color || defaultConfig.background_color,
+            set: (value) => { cfg.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+          },
+          {
+            get: () => cfg.text_color || defaultConfig.text_color,
+            set: (value) => { cfg.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          },
+          {
+            get: () => cfg.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => { cfg.primary_action_color = value; window.elementSdk.setConfig({ primary_action_color: value }); }
+          },
+          {
+            get: () => cfg.secondary_action_color || defaultConfig.secondary_action_color,
+            set: (value) => { cfg.secondary_action_color = value; window.elementSdk.setConfig({ secondary_action_color: value }); }
+          },
+          {
+            get: () => cfg.accent_color || defaultConfig.accent_color,
+            set: (value) => { cfg.accent_color = value; window.elementSdk.setConfig({ accent_color: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(cfg) {
+      return new Map([
+        ["main_title", cfg.main_title || defaultConfig.main_title],
+        ["subtitle", cfg.subtitle || defaultConfig.subtitle]
+      ]);
+    }
+
+    // Initialize
+    appState.originalArray = [...appState.array];
+    
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+      config = { ...defaultConfig, ...window.elementSdk.config };
+    }
+    
+    render();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c9c45b1059b855b',t:'MTc3MDM5Nzk0NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
